@@ -1,0 +1,33 @@
+name: Travlr build checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app_admin/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Check backend syntax
+        run: find app_api app_server bin -type f \( -name '*.js' -o -name 'www' \) -print0 | xargs -0 -r -n 1 node --check
+      - name: Install Angular dependencies
+        working-directory: app_admin
+        run: npm ci
+      - name: Build Angular application
+        working-directory: app_admin
+        run: npm run build
